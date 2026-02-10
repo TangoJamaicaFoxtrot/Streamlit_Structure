@@ -1,0 +1,53 @@
+import streamlit as st
+
+# Example: date filter
+min_date = df["Date"].min()
+max_date = df["Date"].max()
+
+selected_date_range = st.sidebar.date_input(
+    "Select Date Range",
+    [min_date, max_date]
+)
+
+# Market filter
+markets = sorted(df["Market"].unique())
+selected_markets = st.sidebar.multiselect(
+    "Select Market(s)",
+    markets,
+    default=markets
+)
+filtered_df = df[
+    (df["Date"] >= pd.to_datetime(selected_date_range[0])) &
+    (df["Date"] <= pd.to_datetime(selected_date_range[1])) &
+    (df["Market"].isin(selected_markets))
+].copy()
+
+# Engine usage
+market_channel_summary = build_summary(filtered_df, ["Market", "Channel"])
+
+PAID_CHANNELS = ["Paid Search - Generic", "Paid Shopping", "Paid Social", "Performance Max"]
+
+paid_summary = market_channel_summary[
+    market_channel_summary["Channel"].isin(PAID_CHANNELS)
+]
+
+import plotly.express as px
+
+fig = px.bar(
+    paid_summary,
+    x="Channel",
+    y="ROAS",
+    color="Market",
+    barmode="group",
+    title="ROAS by Channel"
+)
+
+st.plotly_chart(fig, use_container_width=True)
+
+selected_channels = st.multiselect(
+    "Select Channels",
+    PAID_CHANNELS,
+    default=PAID_CHANNELS
+)
+
+chart_df = paid_summary[paid_summary["Channel"].isin(selected_channels)]
